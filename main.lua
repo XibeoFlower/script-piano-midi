@@ -1,6 +1,6 @@
 --[[
-    tetoMIDI v2.3 - Liquid Glass UI
-    Intro + Floating Bubble + Piano Player + Drum Player + Guitar Player (MIDI file + piano roll) + MIDI Hub + Discord + tiếng click
+    BunnyKeys v2.3 - Liquid Glass UI
+    Intro + Floating Bubble + Piano Player + Drum Player + Guitar Player (MIDI file + piano roll) + Discord + tiếng click
     
     v2.3-fix: thêm ENGINE gửi phím vào game (piano / drum / guitar) - trước đó chỉ có giao diện + piano roll nên không đánh được.
     Xem khối "ENGINE: GỬI PHÍM VÀO GAME" (INPUT_METHOD, DEBUG_KEYS) và README.md.
@@ -22,34 +22,23 @@ local Lighting = game:GetService("Lighting")
 local RunService = game:GetService("RunService")
 
 -- ====================== CẤU HÌNH GITHUB ======================
-local GITHUB_USER = "talentless-custom-song"
-local GITHUB_REPO = "hu"
+local GITHUB_USER = "XibeoFlower"
+local GITHUB_REPO = "script-piano-midi"
 
 -- Link server Discord (bấm logo Discord sẽ copy link này)
 local DISCORD_LINK = "https://discord.gg/rabbitland"
 
--- Server midi2lua hub (hub_server trên PythonAnywhere): bot Discord upload bài lên đây qua API
--- HUB_API = hub chính (mới). HUB_API_EXTRA = các hub phụ, danh sách bài của tất cả hub sẽ được gộp lại.
--- Hub nào lỗi/offline thì bỏ qua, hub còn lại vẫn hiện bình thường.
-local HUB_API = "https://midi2lua.pythonanywhere.com"
-local HUB_API_EXTRA = {
-    "https://tetomidi.pythonanywhere.com",   -- hub cũ (giữ lại để không mất bài cũ)
-}
-local HUB_DIR = "tetoMIDI/hub"
-local HUB_STALE_SEC = 30      -- mở tab hub lại sau chừng này giây thì tự đồng bộ lại
-local HUB_TIMEOUT_SEC = 25    -- quá thời gian này mà hub chưa trả lời thì coi là lỗi
-
-local IMAGE_DIR = "tetoMIDI/images"
-local IMAGE_FILES = { "logo.png", "piano.png", "drum.png", "guitar.png", "hub.png", "discord.png", "gear.png", "note.png", "reset.png" }
+local IMAGE_DIR = "BunnyKeys/images"
+local IMAGE_FILES = { "logo.png", "piano.png", "drum.png", "guitar.png", "discord.png", "gear.png", "note.png", "reset.png" }
 -- Ảnh không bắt buộc: thiếu thì UI vẫn chạy bình thường, không báo lỗi
-local OPTIONAL_IMAGES = { ["reset.png"] = true, ["note.png"] = true, ["discord.png"] = true, ["piano.png"] = true, ["drum.png"] = true, ["guitar.png"] = true, ["hub.png"] = true, ["gear.png"] = true }
+local OPTIONAL_IMAGES = { ["reset.png"] = true, ["note.png"] = true, ["discord.png"] = true, ["piano.png"] = true, ["drum.png"] = true, ["guitar.png"] = true, ["gear.png"] = true }
 local imageCache = {}
 
--- Nguồn tải ảnh (thử lần lượt, cái nào được thì dùng)
+-- Nguồn tải ảnh (ưu tiên raw GitHub để nhận ảnh mới ngay lập tức, tránh cache cũ của CDN)
 local function imageUrls(name)
     return {
-        string.format("https://cdn.jsdelivr.net/gh/%s/%s@main/images/%s", GITHUB_USER, GITHUB_REPO, name),
         string.format("https://raw.githubusercontent.com/%s/%s/main/images/%s", GITHUB_USER, GITHUB_REPO, name),
+        string.format("https://cdn.jsdelivr.net/gh/%s/%s@main/images/%s", GITHUB_USER, GITHUB_REPO, name),
     }
 end
 
@@ -85,12 +74,12 @@ end
 local function loadImage(name)
     if imageCache[name] then return imageCache[name] end
     if not (writefile and isfile and readfile and (getcustomasset or getsynasset)) then
-        warn("[tetoMIDI] Executor không hỗ trợ getcustomasset -> không hiện được ảnh")
+        warn("[BunnyKeys] Executor không hỗ trợ getcustomasset -> không hiện được ảnh")
         return ""
     end
 
     pcall(function()
-        if isfolder and not isfolder("tetoMIDI") then makefolder("tetoMIDI") end
+        if isfolder and not isfolder("BunnyKeys") then makefolder("BunnyKeys") end
         if isfolder and not isfolder(IMAGE_DIR) then makefolder(IMAGE_DIR) end
     end)
 
@@ -117,7 +106,7 @@ local function loadImage(name)
     end
 
     if not OPTIONAL_IMAGES[name] then
-        warn("[tetoMIDI] Không tải được ảnh: " .. name .. " (kiểm tra repo Public + file trong images/)")
+        warn("[BunnyKeys] Không tải được ảnh: " .. name .. " (kiểm tra repo Public + file trong images/)")
     end
     return ""
 end
@@ -146,9 +135,9 @@ local function getImage(name)
 end
 
 -- ====================== TIẾNG CLICK CHUỘT ======================
--- File nằm ở sounds/click.mp3 trong repo (tải về tetoMIDI/sounds/ như ảnh).
+-- File nằm ở sounds/click.mp3 trong repo (tải về BunnyKeys/sounds/ như ảnh).
 -- Tải không được thì dùng ID dự phòng của Roblox.
-local SOUND_DIR = "tetoMIDI/sounds"
+local SOUND_DIR = "BunnyKeys/sounds"
 local CLICK_FILE = "click.mp3"
 local CLICK_FALLBACK = "rbxassetid://421058925"
 local CLICK_VOLUME = 0.75
@@ -157,8 +146,8 @@ local clickLoadStarted = false
 
 local function soundUrls(name)
     return {
-        string.format("https://cdn.jsdelivr.net/gh/%s/%s@main/sounds/%s", GITHUB_USER, GITHUB_REPO, name),
         string.format("https://raw.githubusercontent.com/%s/%s/main/sounds/%s", GITHUB_USER, GITHUB_REPO, name),
+        string.format("https://cdn.jsdelivr.net/gh/%s/%s@main/sounds/%s", GITHUB_USER, GITHUB_REPO, name),
     }
 end
 
@@ -174,7 +163,7 @@ local function loadClickSound()
     if not (writefile and isfile and readfile and (getcustomasset or getsynasset)) then return end
 
     pcall(function()
-        if isfolder and not isfolder("tetoMIDI") then makefolder("tetoMIDI") end
+        if isfolder and not isfolder("BunnyKeys") then makefolder("BunnyKeys") end
         if isfolder and not isfolder(SOUND_DIR) then makefolder(SOUND_DIR) end
     end)
 
@@ -199,7 +188,7 @@ end
 -- Phát 1 tiếng click (tạo Sound mới mỗi lần để bấm liên tục vẫn kêu chồng được)
 local function playClick()
     local snd = Instance.new("Sound")
-    snd.Name = "TetoClick"
+    snd.Name = "BunnyClick"
     snd.SoundId = clickId or CLICK_FALLBACK
     snd.Volume = CLICK_VOLUME
     snd.PlaybackSpeed = 0.96 + math.random() * 0.08   -- lệch nhẹ mỗi lần cho tự nhiên
@@ -350,172 +339,20 @@ local function bindClick(btn)
     claimInput(btn)
 end
 
--- ====================== MIDI2LUA HUB (API) ======================
-local hubThumbCache = {}
-
--- Danh sách hub: mỗi hub có url + tag (tiền tố để id của các hub không bị trùng nhau).
--- Hub cũ (tetomidi) giữ tag rỗng để các bài đã "add" từ trước vẫn nhận ra.
-local HUBS = {}
-do
-    local seen = {}
-    local function addHub(url)
-        if type(url) ~= "string" then return end
-        url = url:gsub("%s+", ""):gsub("/+$", "")
-        if url == "" or seen[url] then return end
-        seen[url] = true
-        local host = url:match("^%w+://([^%./]+)") or ("hub" .. (#HUBS + 1))
-        local tag = (host == "tetomidi") and "" or (host .. ":")
-        table.insert(HUBS, {url = url, tag = tag, name = host})
-    end
-    addHub(HUB_API)
-    for _, u in ipairs(HUB_API_EXTRA) do addHub(u) end
-end
-
--- GET có thử lại (PythonAnywhere free hay "ngủ" và lỗi request đầu tiên)
-local function hubGet(url, tries)
-    for i = 1, (tries or 2) do
-        local body = httpGetRaw(url)
-        if body then return body end
-        task.wait(0.6 * i)
-    end
-    return nil
-end
-
-local function firstOf(t, ...)
-    for _, k in ipairs({...}) do
-        if t[k] ~= nil and t[k] ~= "" then return t[k] end
-    end
-    return nil
-end
-
--- Server có thể trả mảng thẳng hoặc {songs = [...]} / {data = [...]} ... -> chuẩn hoá về mảng
-local function hubExtractArray(data)
-    if type(data) ~= "table" then return nil end
-    if data[1] ~= nil or next(data) == nil then return data end
-    for _, k in ipairs({"songs", "list", "data", "items", "results", "files", "scripts"}) do
-        if type(data[k]) == "table" then return data[k] end
-    end
-    -- dạng map {"1": {...}, "2": {...}}
-    local arr = {}
-    for k, v in pairs(data) do
-        if type(v) == "table" then
-            if v.id == nil then v.id = k end
-            table.insert(arr, v)
-        end
-    end
-    if #arr > 0 then return arr end
-    return nil
-end
-
--- Lấy danh sách bài của 1 hub: {key, id, name, link, has_thumb, hub}
-local function hubFetchOne(hub)
-    local body = hubGet(hub.url .. "/api/lua/list?_=" .. tostring(os.time()), 3)
-    if type(body) ~= "string" then return nil end
-    local ok, data = pcall(function() return HttpService:JSONDecode(body) end)
-    if not ok then return nil end
-    local arr = hubExtractArray(data)
-    if not arr then return nil end
-
-    local out = {}
-    for _, it in ipairs(arr) do
-        if type(it) == "table" then
-            local id = firstOf(it, "id", "ID", "_id", "slug")
-            if id ~= nil then
-                local hasThumb = it.has_thumb
-                if hasThumb == nil then
-                    hasThumb = (firstOf(it, "thumb", "thumbnail", "thumb_url") ~= nil)
-                end
-                table.insert(out, {
-                    id = id,
-                    key = hub.tag .. tostring(id),
-                    name = tostring(firstOf(it, "name", "title", "filename") or ("song " .. tostring(id))),
-                    link = it.link,
-                    has_thumb = hasThumb and true or false,
-                    created = it.created,
-                    hub = hub,
-                })
-            end
-        end
-    end
-    return out
-end
-
--- Lấy danh sách từ TẤT CẢ hub song song, gộp lại. Trả về (items, soTHubOk) hoặc nil nếu hub nào cũng lỗi.
-local function hubFetchList()
-    local results, pending = {}, #HUBS
-    for i, hub in ipairs(HUBS) do
-        task.spawn(function()
-            local ok, res = pcall(hubFetchOne, hub)
-            results[i] = (ok and res) or false
-            pending = pending - 1
-        end)
-    end
-    local t = 0
-    while pending > 0 and t < HUB_TIMEOUT_SEC do
-        task.wait(0.1)
-        t = t + 0.1
-    end
-
-    local merged, okCount = {}, 0
-    for i = 1, #HUBS do
-        if results[i] then
-            okCount = okCount + 1
-            for _, song in ipairs(results[i]) do table.insert(merged, song) end
-        end
-    end
-    if okCount == 0 then return nil end
-    return merged, okCount
-end
-
--- Nội dung script midi2lua của 1 bài
-local function hubFetchScript(song)
-    local body = hubGet(song.hub.url .. "/api/lua/script/" .. tostring(song.id), 3)
-    if type(body) == "string" and #body > 20 then return body end
-    return nil
-end
-
--- Thumbnail PNG: tải về tetoMIDI/hub/<key>.png rồi trả asset id (như logo)
-local function hubThumb(song)
-    local key = song.key
-    if hubThumbCache[key] then return hubThumbCache[key] end
-    if not (writefile and isfile and readfile and (getcustomasset or getsynasset)) then return "" end
-
-    pcall(function()
-        if isfolder and not isfolder("tetoMIDI") then makefolder("tetoMIDI") end
-        if isfolder and not isfolder(HUB_DIR) then makefolder(HUB_DIR) end
-    end)
-
-    local path = HUB_DIR .. "/" .. tostring(key):gsub("[^%w_%-]", "_") .. ".png"
-    if isfile(path) then
-        local okRead, data = pcall(readfile, path)
-        if okRead and isPng(data) then
-            local asset = getAsset(path)
-            if asset ~= "" then hubThumbCache[key] = asset; return asset end
-        end
-    end
-
-    local data = httpGetRaw(song.hub.url .. "/api/lua/thumb/" .. tostring(song.id))
-    if isPng(data) and pcall(writefile, path, data) then
-        local asset = getAsset(path)
-        if asset ~= "" then hubThumbCache[key] = asset; return asset end
-    end
-    return ""
-end
-
 -- ====================== DATA ======================
 local CurrentPage = "piano"
 local MainVisible = true
 
 pcall(function()
-    if isfolder and not isfolder("tetoMIDI") then
-        makefolder("tetoMIDI")
+    if isfolder and not isfolder("BunnyKeys") then
+        makefolder("BunnyKeys")
     end
 end)
 
 -- ====================== MIDI CORE (keymap + đọc MIDI + dữ liệu piano roll) ======================
--- Bảng phím lấy từ app tetoMIDI v1.3 (piano 61/88 phím, drum, guitar).
+-- Bảng phím lấy từ app BunnyKeys v1.3 (piano 61/88 phím, drum, guitar).
 local Core = {}
--- Bảng phím lấy từ app tetoMIDI v1.3 (defaults_maps.py) — piano/drum giữ nguyên từ nanoMIDIPlayer
+-- Bảng phím lấy từ app BunnyKeys v1.3 (defaults_maps.py) — piano/drum giữ nguyên từ nanoMIDIPlayer
 Core.PIANO_61 = {
     [36]="1", [37]="!", [38]="2", [39]="@", [40]="3", [41]="4",
     [42]="$", [43]="5", [44]="%", [45]="6", [46]="^", [47]="7",
@@ -932,8 +769,8 @@ function Core.formatTime(sec)
 end
 
 -- ====================== CẤU HÌNH (lưu giữa các lần chạy) ======================
-local MIDI_DIR = "tetoMIDI/midi"                 -- bỏ file .mid vào thư mục này (workspace của executor)
-local CONFIG_PATH = "tetoMIDI/config.json"
+local MIDI_DIR = "BunnyKeys/midi"                 -- bỏ file .mid vào thư mục này (workspace của executor)
+local CONFIG_PATH = "BunnyKeys/config.json"
 local Cfg = {
     piano  = {k88 = true, sustain = false, velocity = false, noteLengths = true, loop = false, roll3d = false, file = ""},
     drums  = {noteLengths = true, loop = false, file = ""},
@@ -966,14 +803,14 @@ local function saveCfg()
     task.delay(0.4, function()
         if mine ~= cfgToken then return end
         pcall(function()
-            if isfolder and not isfolder("tetoMIDI") then makefolder("tetoMIDI") end
+            if isfolder and not isfolder("BunnyKeys") then makefolder("BunnyKeys") end
             writefile(CONFIG_PATH, HttpService:JSONEncode(Cfg))
         end)
     end)
 end
 
 -- ====================== GÕ PHÍM GIẢ (fake sound) ======================
--- 114 tiếng click (lấy từ tetoMIDI v1.3, keyboard_clicks.npz) gộp trong sounds/keys.mp3.
+-- 114 tiếng click (lấy từ BunnyKeys v1.3, keyboard_clicks.npz) gộp trong sounds/keys.mp3.
 -- KEY_CLIPS = {vị trí bắt đầu (giây), độ dài (giây)} của từng tiếng trong file.
 local KEYS_FILE = "keys.mp3"
 local KEY_CLIPS = {
@@ -1106,7 +943,7 @@ local function loadKeySounds()
         return
     end
     pcall(function()
-        if isfolder and not isfolder("tetoMIDI") then makefolder("tetoMIDI") end
+        if isfolder and not isfolder("BunnyKeys") then makefolder("BunnyKeys") end
         if isfolder and not isfolder(SOUND_DIR) then makefolder(SOUND_DIR) end
     end)
     local path = SOUND_DIR .. "/" .. KEYS_FILE
@@ -1133,7 +970,7 @@ local function playKeyClip()
     if keysActive >= MAX_KEY_VOICES then return end
     local clip = KEY_CLIPS[math.random(#KEY_CLIPS)]
     local snd = Instance.new("Sound")
-    snd.Name = "TetoKey"
+    snd.Name = "BunnyKey"
     snd.SoundId = keysId
     snd.TimePosition = clip[1]
     local maxVol = Cfg.fake.loud and 10 or 1   -- Sound.Volume của Roblox tối đa 10
@@ -1153,7 +990,7 @@ if Cfg.fake.enabled then task.spawn(loadKeySounds) end
 
 
 -- ====================== ENGINE: GỬI PHÍM VÀO GAME ======================
--- Port từ app tetoMIDI v1.3 (engine/dispatchers.py + keysim.py + transport.py).
+-- Port từ app BunnyKeys v1.3 (engine/dispatchers.py + keysim.py + transport.py).
 -- Luồng chạy:  P.tick (mỗi Heartbeat) -> P.onAdvance(posCu, posMoi) -> bắn các sự kiện MIDI trong khoảng đó
 --              -> Dispatcher (piano / drums / guitar) tra keymap -> Keys.down / Keys.up (xếp hàng)
 --              -> Keys.pump() (cuối mỗi Heartbeat) gửi phím thật vào game.
@@ -1228,7 +1065,7 @@ end
 
 -- Gửi 1 sự kiện phím thật. Trả về true nếu gửi được.
 local function send(name, down)
-    if Core.DEBUG_KEYS then print("[tetoMIDI] " .. (down and "down " or "up   ") .. name) end
+    if Core.DEBUG_KEYS then print("[BunnyKeys] " .. (down and "down " or "up   ") .. name) end
     if Keys.method == nil then Keys.pickMethod() end
     if not Keys.method then
         Keys.errors = Keys.errors + 1
@@ -1580,7 +1417,7 @@ function Engine.attach(P, C, mode)
             local ev = events[idx]
             idx = idx + 1
             local ok, err = pcall(dispatch, ev)
-            if not ok then warn("[tetoMIDI] engine: " .. tostring(err)) end
+            if not ok then warn("[BunnyKeys] engine: " .. tostring(err)) end
         end
     end
 
@@ -1603,21 +1440,21 @@ end
 -- Timeline (giây):
 --   0.00 - 0.35  nền hiện lên
 --   0.35 - 1.30  nắp laptop mở
---   1.50 - 2.80  gõ "pip install tetomidi"
+--   1.50 - 2.80  gõ "pip install bunnykeys"
 --   3.15 - 3.40  enter, hiện 2 dòng kết quả
 --   3.80 - 4.45  laptop zoom + tan, biến thành logo
 --   3.95 - 6.35  logo, tên, thanh loading
 --   6.35 - 7.00  outro (flash + fade) rồi vào UI chính
 local INTRO_TOTAL = 7
 local INTRO_OUTRO = 0.65
-local INSTALL_CMD = "pip install tetomidi"
+local INSTALL_CMD = "pip install bunnykeys"
 local LAPTOP_FILL_X = 0.5    -- laptop chiếm tối đa 50% chiều ngang màn hình
 local LAPTOP_FILL_Y = 0.5    -- laptop chiếm tối đa 50% chiều dọc màn hình
 local LAPTOP_K_MAX  = 1.35   -- chặn trần để màn hình lớn (PC) laptop cũng không phình to
 
 local function createIntro()
     local introGui = Instance.new("ScreenGui")
-    introGui.Name = "TetoMIDI_Intro"
+    introGui.Name = "BunnyKeys_Intro"
     introGui.IgnoreGuiInset = true
     introGui.DisplayOrder = 9999
     introGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
@@ -1840,7 +1677,7 @@ local function createIntro()
     title.Size = UDim2.new(0, 320, 0, 28)
     title.Position = UDim2.new(0.5, 0, 0.5, 38)
     title.BackgroundTransparency = 1
-    title.Text = "TetoMIDI"
+    title.Text = "BunnyKeys"
     title.TextColor3 = Color3.fromRGB(255, 255, 255)
     title.Font = Enum.Font.GothamBold
     title.TextSize = 22
@@ -2001,7 +1838,7 @@ local function createIntro()
             end
         end)
 
-        -- 3) Tự gõ "pip install tetomidi"
+        -- 3) Tự gõ "pip install bunnykeys"
         waitUntil(1.5)
         local typedValue = Instance.new("NumberValue")
         typedValue.Value = 0
@@ -2018,10 +1855,10 @@ local function createIntro()
         -- 4) Enter -> kết quả cài đặt
         waitUntil(3.15)
         typedCount = #INSTALL_CMD
-        lines[1] = '<font color="#8c8c8c">Collecting tetomidi</font>'
+        lines[1] = '<font color="#8c8c8c">Collecting bunnykeys</font>'
         render()
         waitUntil(3.4)
-        lines[2] = 'Successfully installed tetomidi'
+        lines[2] = 'Successfully installed bunnykeys'
         render()
 
         -- 5) Laptop biến thành intro: màn hình sáng lên, zoom vào rồi tan
@@ -2270,10 +2107,10 @@ local function setBlur(on)
     if BLUR_SIZE <= 0 then return end
     pcall(function()
         if not blurFx then
-            blurFx = Lighting:FindFirstChild("TetoGlassBlur")
+            blurFx = Lighting:FindFirstChild("BunnyGlassBlur")
             if not blurFx then
                 blurFx = Instance.new("BlurEffect")
-                blurFx.Name = "TetoGlassBlur"
+                blurFx.Name = "BunnyGlassBlur"
                 blurFx.Size = 0
                 blurFx.Parent = Lighting
             end
@@ -2288,7 +2125,7 @@ local SIDEBAR_W = 132
 -- ====================== MAIN UI ======================
 function createMainUI()
     local gui = Instance.new("ScreenGui")
-    gui.Name = "TetoMIDI_v2"
+    gui.Name = "BunnyKeys_v2"
     gui.IgnoreGuiInset = true
     gui.DisplayOrder = 100
     gui.ResetOnSpawn = false
@@ -2346,7 +2183,7 @@ function createMainUI()
 
     -- ========== FLOATING BUBBLE (real image) ==========
     local bubble = Instance.new("ImageButton")
-    bubble.Name = "TetoBubble"
+    bubble.Name = "BunnyBubble"
     bubble.Size = UDim2.new(0, 48, 0, 48)
     bubble.Position = UDim2.new(1, -70, 0.5, -24)
     bubble.AutoButtonColor = false
@@ -2625,7 +2462,7 @@ function createMainUI()
     logoTitle.Size = UDim2.new(1, -44, 0, 26)
     logoTitle.Position = UDim2.new(0, 40, 0, 10)
     logoTitle.BackgroundTransparency = 1
-    logoTitle.Text = "tetoMIDI v2.3"
+    logoTitle.Text = "BunnyKeys v2.3"
     logoTitle.TextColor3 = WHITE
     logoTitle.Font = Enum.Font.GothamBold
     logoTitle.TextSize = 12
@@ -2689,7 +2526,6 @@ function createMainUI()
     makeNavBtn("piano player", "piano.png", 46, "piano")
     makeNavBtn("drum player", "drum.png", 82, "drums")
     makeNavBtn("guitar player", "guitar.png", 118, "guitar")
-    makeNavBtn("midi store", "hub.png", 154, "hub")
 
     -- Nút Discord (dưới cùng sidebar): bấm = copy link + thông báo
     local discordBtn = Instance.new("TextButton")
@@ -2740,7 +2576,7 @@ function createMainUI()
             showToast("Discord link copied")
         else
             showToast("Can't copy - " .. DISCORD_LINK)
-            print("[tetoMIDI] Discord: " .. DISCORD_LINK)
+            print("[BunnyKeys] Discord: " .. DISCORD_LINK)
         end
     end)
 
@@ -2766,7 +2602,7 @@ function createMainUI()
     bindWindowDrag(content)
 
     -- ===== PIANO ROLL + TRANG PLAYER (piano / drum / guitar) =====
-    -- Cùng một bố cục cho 3 trang (như app tetoMIDI): chọn file MIDI, các nút bật/tắt, piano roll, PLAY/STOP.
+    -- Cùng một bố cục cho 3 trang (như app BunnyKeys): chọn file MIDI, các nút bật/tắt, piano roll, PLAY/STOP.
     local ROLL_BG    = Color3.fromRGB(4, 5, 7)
     local KEY_WHITE  = Color3.fromRGB(230, 230, 230)
     local KEY_BLACK  = Color3.fromRGB(43, 43, 43)
@@ -3230,13 +3066,10 @@ function createMainUI()
         return b
     end
 
-    -- opts.isolated = true: bản riêng (preview của hub). Có config, file và trạng thái riêng,
-    -- không ghi vào Cfg của piano player và không đụng tới players.piano.
-    local function createPlayerPage(mode, opts)
-        local isolated = opts and opts.isolated or false
-        local key = (opts and opts.key) or mode
+    local function createPlayerPage(mode)
+        local key = mode
         local P = {mode = mode, state = "stopped", pos = 0, length = 0, speed = 1, song = nil, notes = {}, name = ""}
-        local C = isolated and {k88 = true, sustain = false, velocity = false, noteLengths = true, loop = false, file = ""} or Cfg[mode]
+        local C = Cfg[mode]
         players[key] = P
 
         local page = Instance.new("Frame")
@@ -3253,20 +3086,6 @@ function createMainUI()
         fileBtn.TextTruncate = Enum.TextTruncate.AtEnd
         hoverGlass(fileBtn, filePill)
         bindClick(fileBtn)
-
-        -- Bản preview của hub: nút quay lại trang hub ở góc phải
-        if isolated then
-            filePill.Size = UDim2.new(1, -124, 0, 26)
-            local backPill = makePill(page, UDim2.new(0, 96, 0, 26), UDim2.new(1, -108, 0, 8))
-            local backBtn = makeTextButton(backPill, "< hub", 12, Enum.Font.GothamMedium)
-            hoverGlass(backBtn, backPill)
-            bindClick(backBtn)
-            backBtn.MouseButton1Click:Connect(function()
-                pressAnim(backPill)
-                CurrentPage = "hub"
-                updatePages()
-            end)
-        end
 
         -- Hàng nút bật/tắt (88 key / Sustain / Velocity / Note length / Loop)
         local opts = PLAYER_OPTIONS[mode]
@@ -3312,7 +3131,7 @@ function createMainUI()
         function P.toggleOpt(key)
             C[key] = not C[key]
             if chips[key] then paintChip(key) end
-            if not isolated then saveCfg() end
+            saveCfg()
             if key == "k88" or key == "noteLengths" then
                 rebuildRoll()
             elseif key == "velocity" then
@@ -3431,11 +3250,11 @@ function createMainUI()
         local cachedFiles = {}
         local hasListfiles = (listfiles ~= nil)
 
-        -- Đọc lại thư mục tetoMIDI/midi
+        -- Đọc lại thư mục BunnyKeys/midi
         local function loadFileList()
             pcall(function()
                 if makefolder and isfolder then
-                    if not isfolder("tetoMIDI") then makefolder("tetoMIDI") end
+                    if not isfolder("BunnyKeys") then makefolder("BunnyKeys") end
                     if not isfolder(MIDI_DIR) then makefolder(MIDI_DIR) end
                 end
             end)
@@ -3711,7 +3530,7 @@ function createMainUI()
                 P.engine.load(song)
                 P.name = tostring(path):match("[^/\\]+$") or tostring(path)
                 C.file = path
-                if not isolated then saveCfg() end
+                saveCfg()
                 setFileText()
                 rebuildRoll()
                 roll.setCaption(string.format("%s  ·  %s  ·  %d notes", PLAYER_CAPTION[mode], Core.formatTime(song.length), #P.notes))
@@ -3725,7 +3544,7 @@ function createMainUI()
         updateBar()
 
         -- Mở lại file đã dùng lần trước
-        if not isolated and C.file and C.file ~= "" then
+        if C.file and C.file ~= "" then
             task.spawn(function()
                 local exists = false
                 pcall(function() exists = isfile and isfile(C.file) end)
@@ -3740,8 +3559,6 @@ function createMainUI()
     createPlayerPage("drums")
     createPlayerPage("guitar")
 
-    -- Preview riêng cho midi hub: piano roll + engine phím, có config/trạng thái riêng (không chung với piano player)
-
     -- Báo lỗi 1 lần nếu executor không gửi được phím (không có VirtualInputManager lẫn keypress)
     Core.Keys.onError = function(msg) showToast(msg) end
 
@@ -3750,317 +3567,9 @@ function createMainUI()
         Core.Keys.pump()   -- gửi phím đã xếp hàng vào game (xem khối ENGINE)
     end)
 
-    -- Icon tải xuống vẽ bằng Frame (mũi tên + khay), đặt trong nút hàng của midi store
-    local function makeDownloadIcon(parent)
-        local function bar(x, y, w, h, rot)
-            local f = Instance.new("Frame")
-            f.AnchorPoint = Vector2.new(0.5, 0.5)
-            f.Position = UDim2.new(0, x, 0, y)
-            f.Size = UDim2.new(0, w, 0, h)
-            f.Rotation = rot or 0
-            f.BackgroundColor3 = WHITE
-            f.BorderSizePixel = 0
-            f.Parent = parent
-            return f
-        end
-        bar(23, 7, 2, 9)            -- thân mũi tên
-        bar(20, 10, 7, 2, 45)       -- cánh trái
-        bar(26, 10, 7, 2, -45)      -- cánh phải
-        bar(23, 16, 14, 2)          -- khay
-    end
-
-    -- Tải file .mid của bài hub về tetoMIDI/midi, không ghi đè file đã có.
-    -- Trả về (đường dẫn, "saved" | "exists") hoặc (nil, thông báo lỗi).
-    local function hubSaveMidi(song, name)
-        if not (writefile and readfile) then return nil, "This executor can't save files" end
-        pcall(function()
-            if isfolder and not isfolder("tetoMIDI") then makefolder("tetoMIDI") end
-            if isfolder and not isfolder(MIDI_DIR) then makefolder(MIDI_DIR) end
-        end)
-        local safe = tostring(name or "song"):gsub("[\\/:*?\"<>|]", "_"):sub(1, 60)
-        local key = tostring(song.key):gsub("[^%w_%-]", "_")
-        local path = MIDI_DIR .. "/" .. safe .. "-" .. key .. ".mid"
-        local exists = false
-        pcall(function() exists = (isfile and isfile(path)) or false end)
-        if exists then return path, "exists" end
-        local body = nil
-        local sid = tostring(song.id)
-        for _, u in ipairs({song.hub.url .. "/api/songs/" .. sid .. "/midi", song.hub.url .. "/api/lua/midi/" .. sid}) do
-            local b = hubGet(u, 2)
-            if type(b) == "string" and b:sub(1, 4) == "MThd" then body = b; break end
-        end
-        if not body then return nil, "Hub has no MIDI for this song" end
-        if pcall(writefile, path, body) then return path, "saved" end
-        return nil, "Could not save the file"
-    end
-
-    -- Chạy 1 script midi2lua (không còn dùng cho nút Play của hub, giữ lại để tham khảo)
-    local function playScript(name, script)
-        if _G.songisplaying then
-            showToast("A song is already playing")
-            return
-        end
-        local ok, err = pcall(function()
-            loadstring(script)()
-        end)
-        if not ok then
-            warn("[tetoMIDI] Lỗi chạy song:", err)
-            showToast("Song script error")
-            return
-        end
-        showToast("Now playing: " .. tostring(name))
-    end
-
-
-    -- ===== MIDI HUB PAGE =====
-    local hubPage = Instance.new("Frame")
-    hubPage.Name = "HubPage"
-    hubPage.Size = UDim2.new(1, 0, 1, 0)
-    hubPage.BackgroundTransparency = 1
-    hubPage.Visible = false
-    hubPage.Parent = content
-
-    local hubSearchPill = makePill(hubPage, UDim2.new(1, -76, 0, 28), UDim2.new(0, 12, 0, 12))
-    local hubSearchBox = Instance.new("TextBox")
-    hubSearchBox.Size = UDim2.new(1, -20, 1, 0)
-    hubSearchBox.Position = UDim2.new(0, 10, 0, 0)
-    hubSearchBox.BackgroundTransparency = 1
-    hubSearchBox.Text = ""
-    hubSearchBox.PlaceholderText = "search store"
-    hubSearchBox.TextColor3 = WHITE
-    hubSearchBox.PlaceholderColor3 = gray(205)
-    hubSearchBox.Font = Enum.Font.GothamMedium
-    hubSearchBox.TextSize = 13
-    hubSearchBox.ClearTextOnFocus = false
-    hubSearchBox.Parent = hubSearchPill
-    claimInput(hubSearchBox)
-
-    local hubSyncPill = makePill(hubPage, UDim2.new(0, 44, 0, 28), UDim2.new(1, -56, 0, 12), true)
-    local hubSyncBtn = Instance.new("TextButton")
-    hubSyncBtn.Size = UDim2.new(1, 0, 1, 0)
-    hubSyncBtn.BackgroundTransparency = 1
-    hubSyncBtn.Text = "sync"
-    hubSyncBtn.TextColor3 = WHITE
-    hubSyncBtn.Font = Enum.Font.GothamBold
-    hubSyncBtn.TextSize = 12
-    hubSyncBtn.AutoButtonColor = false
-    hubSyncBtn.Parent = hubSyncPill
-    softText(hubSyncBtn)
-    hoverGlass(hubSyncBtn, hubSyncPill)
-    bindClick(hubSyncBtn)
-
-    local hubBg = Instance.new("Frame")
-    hubBg.Size = UDim2.new(1, -24, 1, -62)
-    hubBg.Position = UDim2.new(0, 12, 0, 50)
-    hubBg.BorderSizePixel = 0
-    hubBg.ClipsDescendants = true
-    hubBg.Parent = hubPage
-    glassify(hubBg, UDim.new(0, 12), {tint = Color3.fromRGB(4, 6, 12), alpha = 0.45, shine = 0.5, rimT = 0.35})
-
-    local hubEmpty = Instance.new("TextLabel")
-    hubEmpty.Size = UDim2.new(1, -20, 1, 0)
-    hubEmpty.Position = UDim2.new(0, 10, 0, 0)
-    hubEmpty.BackgroundTransparency = 1
-    hubEmpty.Text = "loading..."
-    hubEmpty.TextColor3 = gray(175)
-    hubEmpty.Font = Enum.Font.Gotham
-    hubEmpty.TextSize = 12
-    hubEmpty.Parent = hubBg
-
-    local hubList = Instance.new("ScrollingFrame")
-    hubList.Size = UDim2.new(1, 0, 1, 0)
-    hubList.BackgroundTransparency = 1
-    hubList.BorderSizePixel = 0
-    hubList.ScrollBarThickness = 3
-    hubList.ScrollBarImageColor3 = gray(190)
-    hubList.CanvasSize = UDim2.new(0, 0, 0, 0)
-    hubList.Parent = hubBg
-    claimInput(hubList)
-
-    local hubPadding = Instance.new("UIPadding")
-    hubPadding.PaddingTop = UDim.new(0, 6)
-    hubPadding.PaddingBottom = UDim.new(0, 6)
-    hubPadding.PaddingLeft = UDim.new(0, 6)
-    hubPadding.PaddingRight = UDim.new(0, 8)
-    hubPadding.Parent = hubList
-
-    local hubLayout = Instance.new("UIListLayout")
-    hubLayout.Padding = UDim.new(0, 6)
-    hubLayout.SortOrder = Enum.SortOrder.LayoutOrder
-    hubLayout.Parent = hubList
-    hubLayout:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(function()
-        hubList.CanvasSize = UDim2.new(0, 0, 0, hubLayout.AbsoluteContentSize.Y + 12)
-    end)
-
-    local hubItems = {}
-    local hubState = "idle"   -- idle | loading | ok | fail
-
-    -- Nút nhỏ (play / add) trong hàng bài hát
-    local function makeRowButton(parent, x, text, strong)
-        local pill = makePill(parent, UDim2.new(0, 46, 0, 20), UDim2.new(0, x, 0, 25), strong)
-        local b = Instance.new("TextButton")
-        b.Size = UDim2.new(1, 0, 1, 0)
-        b.BackgroundTransparency = 1
-        b.Text = text
-        b.TextColor3 = WHITE
-        b.Font = Enum.Font.GothamBold
-        b.TextSize = 11
-        b.AutoButtonColor = false
-        b.Parent = pill
-        softText(b)
-        hoverGlass(b, pill)
-        bindClick(b)
-        return pill, b
-    end
-
-    local function refreshHubList(filter)
-        for _, c in ipairs(hubList:GetChildren()) do
-            if c:IsA("Frame") then c:Destroy() end
-        end
-        filter = searchFold(filter)
-        local shown = 0
-
-        for i, song in ipairs(hubItems) do
-            local songName = tostring(song.name)
-            if searchMatch(searchFold(songName), filter) then
-                shown = shown + 1
-
-                local row = Instance.new("Frame")
-                row.Name = "HubRow"
-                row.Size = UDim2.new(1, 0, 0, 48)
-                row.LayoutOrder = i
-                row.Parent = hubList
-                glassify(row, UDim.new(0, 10), {tint = GLASS_WHITE, alpha = 0.9, shine = 0.8, rimT = 0.45})
-
-                -- Thumbnail (tải ngầm, có chữ ♪ dự phòng)
-                local thumb = Instance.new("ImageLabel")
-                thumb.Size = UDim2.new(0, 36, 0, 36)
-                thumb.Position = UDim2.new(0, 6, 0.5, -18)
-                thumb.BackgroundColor3 = gray(20)
-                thumb.BackgroundTransparency = 0.4
-                thumb.BorderSizePixel = 0
-                thumb.Image = ""
-                thumb.ScaleType = Enum.ScaleType.Crop
-                thumb.Parent = row
-                round(thumb, UDim.new(0, 8))
-
-                local thumbFallback = Instance.new("TextLabel")
-                thumbFallback.Size = UDim2.new(1, 0, 1, 0)
-                thumbFallback.BackgroundTransparency = 1
-                thumbFallback.Text = "♪"
-                thumbFallback.TextColor3 = gray(200)
-                thumbFallback.Font = Enum.Font.GothamBold
-                thumbFallback.TextSize = 16
-                thumbFallback.Parent = thumb
-
-                if song.has_thumb then
-                    task.spawn(function()
-                        local assetId = hubThumb(song)
-                        if assetId ~= "" and thumb.Parent then
-                            thumb.Image = assetId
-                            thumbFallback.Visible = false
-                        end
-                    end)
-                end
-
-                local nameLabel = Instance.new("TextLabel")
-                nameLabel.Size = UDim2.new(1, -54, 0, 18)
-                nameLabel.Position = UDim2.new(0, 48, 0, 4)
-                nameLabel.BackgroundTransparency = 1
-                nameLabel.Text = songName
-                nameLabel.TextColor3 = WHITE
-                nameLabel.Font = Enum.Font.GothamMedium
-                nameLabel.TextSize = 13
-                nameLabel.TextXAlignment = Enum.TextXAlignment.Left
-                nameLabel.TextTruncate = Enum.TextTruncate.AtEnd
-                nameLabel.Parent = row
-                softText(nameLabel)
-
-                local dlP, dlB = makeRowButton(row, 48, "", true)
-                makeDownloadIcon(dlP)
-
-                dlB.MouseButton1Click:Connect(function()
-                    pressAnim(dlP)
-                    task.spawn(function()
-                        -- Lưu .mid vào tetoMIDI/midi và báo rõ đường dẫn đã lưu
-                        local path, status = hubSaveMidi(song, songName)
-                        if not path then
-                            showToast(status or "Download failed", 3)
-                            return
-                        end
-                        local shown = MIDI_DIR .. "/" .. (path:match("[^/\\]+$") or path)
-                        if status == "exists" then
-                            showToast("Already in " .. shown, 3.5)
-                        else
-                            showToast("Added to " .. shown, 3.5)
-                        end
-                    end)
-                end)
-            end
-        end
-
-        if hubState == "loading" then
-            hubEmpty.Visible = true
-            hubEmpty.Text = "loading..."
-        elseif hubState == "fail" then
-            hubEmpty.Visible = true
-            hubEmpty.Text = "store offline\ntap sync to retry"
-        elseif shown == 0 then
-            hubEmpty.Visible = true
-            hubEmpty.Text = (#hubItems > 0) and "no match" or "store is empty"
-        else
-            hubEmpty.Visible = false
-        end
-    end
-
-    local hubLastSync = 0
-    local hubSyncToken = 0
-
-    local function syncHub(silent)
-        if hubState == "loading" then return end
-        hubState = "loading"
-        hubSyncToken = hubSyncToken + 1
-        local mine = hubSyncToken
-        refreshHubList(hubSearchBox.Text)
-
-        -- Chốt chặn: hub treo quá lâu thì báo lỗi, không kẹt "loading" mãi
-        task.delay(HUB_TIMEOUT_SEC + 5, function()
-            if hubSyncToken == mine and hubState == "loading" then
-                hubState = "fail"
-                refreshHubList(hubSearchBox.Text)
-            end
-        end)
-
-        task.spawn(function()
-            local data, okCount = hubFetchList()
-            if hubSyncToken ~= mine then return end
-            if data then
-                hubItems = data
-                hubState = "ok"
-                hubLastSync = os.clock()
-                if not silent then
-                    showToast(string.format("Synced %d songs", #data))
-                end
-            else
-                hubState = "fail"
-                if not silent then showToast("Sync failed") end
-            end
-            refreshHubList(hubSearchBox.Text)
-        end)
-    end
-
-    hubSearchBox:GetPropertyChangedSignal("Text"):Connect(function()
-        refreshHubList(hubSearchBox.Text)
-    end)
-
-    hubSyncBtn.MouseButton1Click:Connect(function()
-        pressAnim(hubSyncPill)
-        syncHub()
-    end)
-
     -- ===== ẢNH NỀN CHO ROLL =====
-    -- Tải ảnh png/jpg từ link, lưu vào tetoMIDI/bg (để mở lại game không cần tải lại).
-    local BG_DIR = "tetoMIDI/bg"
+    -- Tải ảnh png/jpg từ link, lưu vào BunnyKeys/bg (để mở lại game không cần tải lại).
+    local BG_DIR = "BunnyKeys/bg"
     local function isJpg(data)
         return type(data) == "string" and #data > 100 and data:byte(1) == 0xFF and data:byte(2) == 0xD8
     end
@@ -4085,7 +3594,7 @@ function createMainUI()
         if not ext then return false, "not a png/jpg link" end
         if #data > 5 * 1024 * 1024 then return false, "image is over 5 MB" end
         pcall(function()
-            if isfolder and not isfolder("tetoMIDI") then makefolder("tetoMIDI") end
+            if isfolder and not isfolder("BunnyKeys") then makefolder("BunnyKeys") end
             if isfolder and not isfolder(BG_DIR) then makefolder(BG_DIR) end
         end)
         local path = BG_DIR .. "/" .. mode .. "." .. ext
@@ -4098,7 +3607,7 @@ function createMainUI()
         return true
     end
 
-    -- Khi mở lại game: dùng ảnh đã lưu trong tetoMIDI/bg
+    -- Khi mở lại game: dùng ảnh đã lưu trong BunnyKeys/bg
     local function restoreBackgrounds()
         for _, mode in ipairs({"piano", "drums", "guitar"}) do
             local P = players[mode]
@@ -4470,23 +3979,16 @@ function createMainUI()
     backgroundRow("guitar", "guitar roll")
 
     -- Nút icon bánh răng trên sidebar
-    makeNavBtn("settings", "gear.png", 190, "settings")
+    makeNavBtn("settings", "gear.png", 154, "settings")
 
     -- ===== CHUYỂN TRANG =====
     updatePages = function()
         for mode, P in pairs(players) do
             P.page.Visible = (CurrentPage == mode)
-            -- Sang cài đặt / midi store thì vẫn giữ nhạc chạy; đổi qua tab nhạc khác thì dừng (giống app)
-            if CurrentPage ~= mode and CurrentPage ~= "settings" and CurrentPage ~= "hub" then P.leave() end
+            -- Sang cài đặt thì vẫn giữ nhạc chạy; đổi qua tab nhạc khác thì dừng (giống app)
+            if CurrentPage ~= mode and CurrentPage ~= "settings" then P.leave() end
         end
-        hubPage.Visible = (CurrentPage == "hub")
         settingsPage.Visible = (CurrentPage == "settings")
-        if CurrentPage == "hub" and hubState ~= "loading" then
-            -- lần đầu / đã lỗi / danh sách cũ: tự đồng bộ lại khi mở tab hub
-            if hubState ~= "ok" or (os.clock() - hubLastSync) > HUB_STALE_SEC then
-                syncHub(true)
-            end
-        end
         for page, btn in pairs(navButtons) do
             local active = (page == CurrentPage)
             glassLayers(btn, active)
@@ -4783,7 +4285,7 @@ function createMainUI()
         end
     end
 
-    -- Người chơi đang dùng: trang nhạc hiện tại, hoặc trang nhạc gần nhất nếu đang ở cài đặt/store
+    -- Người chơi đang dùng: trang nhạc hiện tại, hoặc trang nhạc gần nhất nếu đang ở cài đặt
     local MODE_LABEL = {piano = "piano player", drums = "drum player", guitar = "guitar player"}
     local function miniPlayer()
         if players[CurrentPage] then lastMode = CurrentPage end
