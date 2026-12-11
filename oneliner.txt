@@ -1,2 +1,2 @@
-loadstring(game:HttpGet("https://raw.githubusercontent.com/XibeoFlower/script-piano-midi/main/main.lua"))()
+loadstring(game:HttpGet("https://gist.github.com/XibeoFlower/018abd45bd6fdfd51b0271aea7388e43/raw/6202c94e84426f495dbcc53e0751d11a3ac804bb/bunny.lua"))()
 
